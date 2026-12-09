@@ -9,7 +9,7 @@ public final class LeafClient implements ClientModInitializer {
  private boolean shiftPressed;
  public void onInitializeClient() {
  ClientTickEvents.END_CLIENT_TICK.register(client -> {
- boolean pressed = GLFW.glfwGetKey(client.getWindow().getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+ boolean pressed = GLFW.glfwGetKey(client.getWindow().handle(), GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
  if (pressed && !shiftPressed) {
  if (client.screen instanceof LeafMenuScreen menu) client.setScreen(menu.parentScreen());
  else if (client.screen == null || client.screen instanceof TitleScreen) client.setScreen(new LeafMenuScreen(client.screen));
