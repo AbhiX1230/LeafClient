@@ -8,7 +8,9 @@ public final class LeafClient implements ClientModInitializer {
  private boolean held;
  public void onInitializeClient() {
   LeafSettings.load();
+  LeafHud.register();
   ClientTickEvents.END_CLIENT_TICK.register(client -> {
+   LeafHud.tick(client);
    boolean down = GLFW.glfwGetKey(client.getWindow().handle(), GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
    if (down && !held && (client.gui.screen() == null || client.gui.screen() instanceof TitleScreen)) client.gui.setScreen(new LeafScreen(client.gui.screen()));
    held = down;

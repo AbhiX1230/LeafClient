@@ -1,15 +1,16 @@
 package com.abhix.leaf;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.GuiGraphicsExtractor;import net.minecraft.client.gui.screens.Screen;import net.minecraft.client.gui.components.Button;import net.minecraft.network.chat.Component;
 public final class LeafScreen extends Screen {
- private final Screen parent;
+ private final Screen parent; private int tab=0;
  public LeafScreen(Screen parent){super(Component.literal("Leaf Client"));this.parent=parent;}
- @Override protected void init(){
- int x=width/2-100,y=height/2-45;
- addRenderableWidget(Button.builder(label(), b->{LeafSettings.sprint=!LeafSettings.sprint;LeafSettings.save();b.setMessage(label());}).bounds(x,y,200,24).build());
- addRenderableWidget(Button.builder(Component.literal("Back"),b->onClose()).bounds(x,y+34,200,24).build());
- }
- private Component label(){return Component.literal("Toggle Sprint: "+(LeafSettings.sprint?"ON":"OFF"));}
- @Override public void onClose(){minecraft.gui.setScreen(parent);}
+ private void button(String name,int x,int y,int w,Runnable action){addRenderableWidget(Button.builder(Component.literal(name),b->{action.run();LeafSettings.save();rebuildWidgets();}).bounds(x,y,w,20).build());}
+ private String state(String n,boolean v){return n+"  "+(v?"ON":"OFF");}
+ @Override protected void init(){int x=width/2-140,y=Math.max(40,height/2-80);
+ button("Modules",x,y,90,()->tab=0);button("Cosmetics",x+95,y,90,()->tab=1);button("Layout",x+190,y,90,()->tab=2);
+ if(tab==0){button(state("Sprint",LeafSettings.sprint),x,y+28,135,()->LeafSettings.sprint=!LeafSettings.sprint);button(state("FPS",LeafSettings.fps),x+145,y+28,135,()->LeafSettings.fps=!LeafSettings.fps);button(state("Coordinates",LeafSettings.coords),x,y+52,135,()->LeafSettings.coords=!LeafSettings.coords);button(state("Keystrokes",LeafSettings.keys),x+145,y+52,135,()->LeafSettings.keys=!LeafSettings.keys);button(state("CPS",LeafSettings.cps),x,y+76,135,()->LeafSettings.cps=!LeafSettings.cps);button(state("Crosshair accent",LeafSettings.crosshair),x+145,y+76,135,()->LeafSettings.crosshair=!LeafSettings.crosshair);}
+ if(tab==1){button("Theme: "+LeafSettings.THEMES[LeafSettings.theme],x,y+28,135,()->LeafSettings.theme=(LeafSettings.theme+1)%4);button("Badge: "+LeafSettings.COSMETICS[LeafSettings.cosmetic],x+145,y+28,135,()->LeafSettings.cosmetic=(LeafSettings.cosmetic+1)%4);}
+ if(tab==2){button("Left",x,y+28,65,()->LeafSettings.hudX=Math.max(0,LeafSettings.hudX-8));button("Right",x+70,y+28,65,()->LeafSettings.hudX+=8);button("Up",x+145,y+28,65,()->LeafSettings.hudY=Math.max(0,LeafSettings.hudY-8));button("Down",x+215,y+28,65,()->LeafSettings.hudY+=8);button("Reset position",x,y+52,280,()->{LeafSettings.hudX=8;LeafSettings.hudY=8;});}
+ addRenderableWidget(Button.builder(Component.literal("Done"),b->onClose()).bounds(x,y+110,280,20).build());}
+ @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){LeafArt.backdrop(g,width,height);int x=width/2-150,y=Math.max(40,height/2-80);g.fill(x,y-8,x+300,y+138,0xff17231f);g.fill(x,y-8,x+300,y-6,LeafSettings.COLORS[LeafSettings.theme]);super.extractRenderState(g,mx,my,dt);LeafArt.emblem(g,width/2-70,8,2,1,LeafSettings.COLORS[LeafSettings.theme]);g.text(minecraft.font,"LEAF CLIENT",width/2-43,12,0xffffffff,false);if(tab==1&&LeafSettings.cosmetic>0)LeafArt.emblem(g,width/2-18,y+56,4,LeafSettings.cosmetic,LeafSettings.COLORS[LeafSettings.theme]);if(tab==2)g.text(minecraft.font,"HUD position: "+LeafSettings.hudX+", "+LeafSettings.hudY,x+12,y+83,0xffffffff,false);}
+ @Override public void onClose(){LeafSettings.save();minecraft.gui.setScreen(parent);}
 }
