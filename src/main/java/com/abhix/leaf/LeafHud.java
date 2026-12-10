@@ -47,8 +47,8 @@ public final class LeafHud {
    case 14->one(i,time(Math.max(0,(System.nanoTime()-joined)/1000000000L)));
    case 15->one(i,java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern(compact?"h:mm a":"HH:mm:ss")));
    case 16->{Runtime rt=Runtime.getRuntime();long used=rt.totalMemory()-rt.freeMemory();yield one(i,compact?Math.round(100.0*used/rt.maxMemory())+"%":used/1048576+" MB");}
-   case 17->one(i,p.level().getBiome(p.blockPosition()).unwrapKey().map(k->compact?k.location().getPath():k.location().toString()).orElse("Unknown"));
-   case 18->{long d=p.level().getDayTime();yield one(i,compact?"Day "+(d/24000+1):"Day "+(d/24000+1)+" / "+((d%24000+6000)%24000)/1000+":00");}
+   case 17->one(i,p.level().getBiome(p.blockPosition()).unwrapKey().map(k->compact?k.identifier().getPath():k.identifier().toString()).orElse("Unknown"));
+   case 18->{long d=p.level().getOverworldClockTime();yield one(i,compact?"Day "+(d/24000+1):"Day "+(d/24000+1)+" / "+String.format(Locale.ROOT,"%02d:%02d",Math.floorMod(d+6000,24000)/1000,Math.floorMod(d+6000,1000)*60/1000));}
    case 19->one(i,p.isSprinting()?"Sprinting":"Walking");
    case 20->one(i,compact?Math.round(100.0*p.getAirSupply()/Math.max(1,p.getMaxAirSupply()))+"%":p.getAirSupply()+" / "+p.getMaxAirSupply());
    case 21->{List<String> a=new ArrayList<>();for(EquipmentSlot slot:new EquipmentSlot[]{EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET}){var item=p.getItemBySlot(slot);if(item.isDamageableItem()){int left=item.getMaxDamage()-item.getDamageValue();a.add(slot.getName()+": "+(compact?Math.round(100.0*left/item.getMaxDamage())+"%":left+"/"+item.getMaxDamage()));}}yield a.toArray(String[]::new);}
