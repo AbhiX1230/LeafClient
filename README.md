@@ -1,2 +1,4 @@
-# Leaf Client
-Minecraft 26.2 / Fabric / Java 25. Right Shift opens custom dashboard; C zooms. Initial title screen is replaced by Leaf Home (Vanilla menu is available). Local cosmetics use the vanilla cape renderer plus custom player-attached 3D wings, crown and halo meshes. Four themes and cape textures. Drag HUD group, reset settings, event-based left/right CPS, FPS, coords, ping, armor, effects, keystrokes, crosshair, sprint, brightness. Settings persist. All cosmetics are local-only. Build through GitHub Actions. No runtime tests or benchmarks performed. Discord integration, custom loading overlay and multiplayer favorites not yet implemented.
+# Leaf Client — 1.0.0-beta.1
+Bug-testing candidate for Minecraft 26.2 (Fabric, Java 25). Download the build artifact from GitHub Actions. Install matching Fabric API and only one Leaf jar.
+Right Shift opens the dashboard; C zooms (both rebindable). Independent HUD positions, opacity, snapping, keyboard navigation, local cosmetics, home menu, configurable crosshair accents, brightness and module toggles. Cosmetics are local-only.
+See [TESTING.md](TESTING.md) for known limitations and the bug-testing matrix. Report bugs in GitHub Issues with logs and steps. Compilation does not guarantee runtime stability.

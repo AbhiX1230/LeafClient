@@ -4,71 +4,32 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-
-/** Custom rendered dashboard: no vanilla button textures. */
+import org.lwjgl.glfw.GLFW;
 public final class LeafScreen extends Screen {
- private final Screen parent;
- private final List<Card> cards=new ArrayList<>();
- private int tab,dragX,dragY;
- private boolean dragging;
- private record Card(int x,int y,int w,int h,String title,String detail,boolean active,Runnable action){
-  boolean hit(double mx,double my){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
- }
- public LeafScreen(Screen parent){super(Component.literal("Leaf Client"));this.parent=parent;}
- private void add(int x,int y,int w,int h,String t,String d,boolean a,Runnable r){cards.add(new Card(x,y,w,h,t,d,a,r));}
- private void toggle(int x,int y,int w,String t,boolean on,Runnable r){add(x,y,w,32,t,on?"ENABLED":"DISABLED",on,r);}
- private void layout(){
-  cards.clear();int w=Math.min(390,width-16),x=(width-w)/2,y=Math.max(6,(height-210)/2),side=82,b=x+side+8,c=w-side-17,half=(c-6)/2;
-  String[] tabs={"Modules","Cosmetics","HUD layout","Settings"};
-  for(int i=0;i<4;i++){final int k=i;add(x+5,y+36+i*29,side-9,25,tabs[i],"",tab==i,()->{tab=k;dragging=false;});}
-  add(x+5,y+174,side-9,23,"Done","",false,this::onClose);
-  if(tab==0){
-   toggle(b,y+34,half,"Toggle Sprint",LeafSettings.sprint,()->LeafSettings.sprint=!LeafSettings.sprint);
-   toggle(b+half+6,y+34,half,"FPS",LeafSettings.fps,()->LeafSettings.fps=!LeafSettings.fps);
-   toggle(b,y+70,half,"Coordinates",LeafSettings.coords,()->LeafSettings.coords=!LeafSettings.coords);
-   toggle(b+half+6,y+70,half,"Keystrokes",LeafSettings.keys,()->LeafSettings.keys=!LeafSettings.keys);
-   toggle(b,y+106,half,"Clicks / sec",LeafSettings.cps,()->LeafSettings.cps=!LeafSettings.cps);
-   toggle(b+half+6,y+106,half,"Crosshair",LeafSettings.crosshair,()->LeafSettings.crosshair=!LeafSettings.crosshair);
-   toggle(b,y+142,half,"Ping",LeafSettings.ping,()->LeafSettings.ping=!LeafSettings.ping);
-   toggle(b+half+6,y+142,half,"Armor",LeafSettings.armor,()->LeafSettings.armor=!LeafSettings.armor);
-   toggle(b,y+178,half,"Effects",LeafSettings.potions,()->LeafSettings.potions=!LeafSettings.potions);
-   toggle(b+half+6,y+178,half,"Zoom (C)",LeafSettings.zoom,()->LeafSettings.zoom=!LeafSettings.zoom);
-  }else if(tab==1){
-   String[] capes={"None","Emerald","Glacier","Amethyst","Amber"};
-   add(b,y+34,c,30,"Cape: "+capes[LeafSettings.cape],"CLICK TO CYCLE",LeafSettings.cape>0,()->LeafSettings.cape=(LeafSettings.cape+1)%5);
-   String[] wear={"None","Animated wings","Crown","Halo"};
-   for(int i=0;i<wear.length;i++){final int k=i;add(b,y+68+i*30,c,26,wear[i],i==0?"":"LOCAL 3D COSMETIC",LeafSettings.wearable==i,()->LeafSettings.wearable=k);}
-  }else if(tab==2){
-   add(b,y+34,c,30,"Reset HUD position","",false,()->{LeafSettings.hudX=8;LeafSettings.hudY=8;});
-   add(b,y+68,c,30,"Move HUD to top right","",false,()->{LeafSettings.hudX=Math.max(0,width-140);LeafSettings.hudY=8;});
-  }else{
-   toggle(b,y+34,half,"Brightness",LeafSettings.bright,()->LeafSettings.bright=!LeafSettings.bright);
-   toggle(b+half+6,y+34,half,"Particles",LeafSettings.particles,()->LeafSettings.particles=!LeafSettings.particles);
-   add(b,y+70,c,30,"Theme: "+LeafSettings.THEMES[LeafSettings.theme],"CLICK TO CYCLE",true,()->LeafSettings.theme=(LeafSettings.theme+1)%4);
-   add(b,y+104,c,30,"Zoom: "+LeafSettings.zoomFov+" FOV","CLICK TO CYCLE",false,()->LeafSettings.zoomFov=LeafSettings.zoomFov==20?30:LeafSettings.zoomFov==30?40:20);
-   add(b,y+138,c,30,"Badge: "+LeafSettings.COSMETICS[LeafSettings.cosmetic],"CLICK TO CYCLE",false,()->LeafSettings.cosmetic=(LeafSettings.cosmetic+1)%4);
-   add(b,y+172,c,30,"Reset settings","",false,LeafSettings::reset);
-  }
- }
- @Override protected void init(){layout();}
- private int hx(){return Math.min(LeafSettings.hudX,Math.max(0,width-125));}
- private int hy(){return Math.min(LeafSettings.hudY,Math.max(0,height-90));}
- @Override public boolean mouseClicked(MouseButtonEvent e,boolean dbl){
-  if(e.buttonInfo().button()!=0)return super.mouseClicked(e,dbl);
-  if(tab==2&&e.x()>=hx()&&e.x()<hx()+125&&e.y()>=hy()&&e.y()<hy()+85){dragging=true;dragX=(int)e.x()-hx();dragY=(int)e.y()-hy();return true;}
-  for(Card c:List.copyOf(cards))if(c.hit(e.x(),e.y())){c.action.run();LeafSettings.save();layout();return true;}
-  return super.mouseClicked(e,dbl);
- }
- @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){if(!dragging)return super.mouseDragged(e,dx,dy);LeafSettings.hudX=Math.max(0,Math.min(width-125,(int)e.x()-dragX));LeafSettings.hudY=Math.max(0,Math.min(height-90,(int)e.y()-dragY));return true;}
- @Override public boolean mouseReleased(MouseButtonEvent e){if(dragging){dragging=false;LeafSettings.save();return true;}return super.mouseReleased(e);}
- @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
-  LeafArt.backdrop(g,width,height);
-  int w=Math.min(390,width-16),x=(width-w)/2,y=Math.max(6,(height-210)/2),a=LeafSettings.COLORS[LeafSettings.theme];
-  g.fill(x+3,y+3,x+w+3,y+216,0x66000000);g.fill(x,y,x+w,y+213,0xff111b19);g.fill(x,y,x+w,y+2,a);g.fill(x,y+29,x+82,y+213,0xff0b1513);
-  LeafArt.emblem(g,x+8,y+6,2,1,a);g.text(minecraft.font,"LEAF / CLIENT",x+32,y+10,0xffe7f4ed,false);g.text(minecraft.font,"26.2",x+w-30,y+10,0xff8ca39a,false);
-  for(Card c:cards){boolean hover=c.hit(mx,my);g.fill(c.x,c.y,c.x+c.w,c.y+c.h,hover?0xff30483e:c.active?0xff203b30:0xff192725);if(c.active)g.fill(c.x,c.y,c.x+2,c.y+c.h,a);g.text(minecraft.font,c.title,c.x+5,c.y+(c.detail.isEmpty()?8:4),0xfff0f6f2,false);if(!c.detail.isEmpty())g.text(minecraft.font,c.detail,c.x+5,c.y+14,c.active?a:0xff91a39a,false);}
-  if(tab==2){int px=hx(),py=hy();g.fill(px,py,px+125,py+85,0xee152820);g.fill(px,py,px+125,py+2,a);g.text(minecraft.font,"DRAG HUD GROUP",px+5,py+6,a,false);g.text(minecraft.font,"144 FPS   25 ms",px+5,py+22,0xffffffff,false);g.text(minecraft.font,"0 / 64 / 0",px+5,py+36,0xffffffff,false);g.text(minecraft.font,"W  A  S  D",px+5,py+50,0xffffffff,false);g.text(minecraft.font,"Release to save",px+5,py+69,0xffa8bcb2,false);}
+ private final Screen parent;private int tab,page,focus,capture;private final List<Card> cards=new ArrayList<>();
+ private record Card(String label,String detail,boolean selected,Runnable action){}
+ public LeafScreen(Screen p){super(Component.literal("Leaf Client"));parent=p;}
+ private void add(String l,String d,boolean s,Runnable a){cards.add(new Card(l,d,s,a));}
+ private void toggle(String l,boolean s,Runnable a){add(l,s?"ON":"OFF",s,a);}
+ private void changeTab(int t){tab=t;page=focus=capture=0;populate();}
+ private void populate(){cards.clear();switch(tab){
+ case 0->{toggle("Toggle sprint",LeafSettings.sprint,()->LeafSettings.sprint=!LeafSettings.sprint);toggle("FPS",LeafSettings.fps,()->LeafSettings.fps=!LeafSettings.fps);toggle("Coordinates",LeafSettings.coords,()->LeafSettings.coords=!LeafSettings.coords);toggle("Keystrokes",LeafSettings.keys,()->LeafSettings.keys=!LeafSettings.keys);toggle("Clicks per second",LeafSettings.cps,()->LeafSettings.cps=!LeafSettings.cps);toggle("Crosshair accents",LeafSettings.crosshair,()->LeafSettings.crosshair=!LeafSettings.crosshair);toggle("Ping",LeafSettings.ping,()->LeafSettings.ping=!LeafSettings.ping);toggle("Armor points",LeafSettings.armor,()->LeafSettings.armor=!LeafSettings.armor);toggle("Potion effects",LeafSettings.potions,()->LeafSettings.potions=!LeafSettings.potions);toggle("Zoom",LeafSettings.zoom,()->LeafSettings.zoom=!LeafSettings.zoom);}
+ case 1->{String[] c={"None","Emerald","Glacier","Amethyst","Amber"};add("Cape: "+c[LeafSettings.cape],"Cycle",LeafSettings.cape>0,()->LeafSettings.cape=(LeafSettings.cape+1)%5);toggle("Animated wings",LeafSettings.wings,()->LeafSettings.wings=!LeafSettings.wings);toggle("Crown",LeafSettings.crown,()->LeafSettings.crown=!LeafSettings.crown);toggle("Halo",LeafSettings.halo,()->LeafSettings.halo=!LeafSettings.halo);add("Cosmetic color: "+LeafSettings.THEMES[LeafSettings.cosmeticTheme],"Cycle",true,()->LeafSettings.cosmeticTheme=(LeafSettings.cosmeticTheme+1)%4);add("HUD badge: "+LeafSettings.COSMETICS[LeafSettings.cosmetic],"Cycle",false,()->LeafSettings.cosmetic=(LeafSettings.cosmetic+1)%4);}
+ case 2->{add("Open individual HUD editor","Drag",true,()->minecraft.gui.setScreen(new LeafLayoutScreen(this)));add("HUD opacity: "+LeafSettings.opacity+"%","Cycle",false,()->LeafSettings.opacity=LeafSettings.opacity>=100?25:Math.min(100,LeafSettings.opacity+15));add("Crosshair length: "+LeafSettings.crossSize,"Cycle",false,()->LeafSettings.crossSize=LeafSettings.crossSize>=12?2:LeafSettings.crossSize+2);add("Crosshair gap: "+LeafSettings.crossGap,"Cycle",false,()->LeafSettings.crossGap=(LeafSettings.crossGap+1)%11);add("Reset HUD positions","Reset",false,LeafSettings::resetLayout);}
+ case 3->{toggle("Maximum brightness",LeafSettings.bright,()->LeafSettings.bright=!LeafSettings.bright);toggle("Menu particles",LeafSettings.particles,()->LeafSettings.particles=!LeafSettings.particles);toggle("Leaf home screen",LeafSettings.home,()->LeafSettings.home=!LeafSettings.home);add("Theme: "+LeafSettings.THEMES[LeafSettings.theme],"Cycle",true,()->LeafSettings.theme=(LeafSettings.theme+1)%4);add("Zoom FOV: "+LeafSettings.zoomFov,"Cycle",false,()->LeafSettings.zoomFov=LeafSettings.zoomFov==20?30:LeafSettings.zoomFov==30?40:20);add("Menu key: "+keyName(LeafSettings.menuKey),capture==1?"Press key":"Rebind",false,()->capture=1);add("Zoom key: "+keyName(LeafSettings.zoomKey),capture==2?"Press key":"Rebind",false,()->capture=2);add("Restore defaults","Reset",false,LeafSettings::reset);}
+ }}
+ private String keyName(int key){String s=GLFW.glfwGetKeyName(key,0);return key==344?"Right Shift":key==290?"F1":s==null?"Key "+key:s.toUpperCase(java.util.Locale.ROOT);}
+ private int panelW(){return Math.max(120,Math.min(width-12,420));}private int left(){return (width-panelW())/2;}private int cols(){return panelW()>=265?2:1;}private int rows(){return Math.max(1,(height-72)/29);}private int per(){return rows()*cols();}private int maxPage(){return Math.max(0,(cards.size()-1)/per());}
+ @Override protected void init(){populate();page=Math.min(page,maxPage());}
+ private void activate(int i){if(i<0||i>=cards.size())return;cards.get(i).action.run();LeafSettings.save();populate();}
+ @Override public boolean mouseClicked(MouseButtonEvent e,boolean dbl){if(e.buttonInfo().button()!=0)return false;int x=left(),w=panelW();if(e.x()<x||e.x()>=x+w)return false;int y=(int)e.y();if(y>=23&&y<43){changeTab(Math.min(3,(int)((e.x()-x)*4/w)));return true;}if(y>=height-23){if(e.x()<x+w/3)page=Math.max(0,page-1);else if(e.x()<x+w*2/3)page=Math.min(maxPage(),page+1);else onClose();focus=0;return true;}if(y>=47){int row=(y-47)/29,col=Math.min(cols()-1,(int)((e.x()-x)*cols()/w));if(row<rows()){activate(page*per()+row*cols()+col);return true;}}return false;}
+ @Override public boolean keyPressed(KeyEvent e){int k=e.key();if(capture>0){if(k!=GLFW.GLFW_KEY_ESCAPE&&k>=32&&k<=348){if(capture==1)LeafSettings.menuKey=k;else LeafSettings.zoomKey=k;LeafSettings.save();}capture=0;populate();return true;}if(k==GLFW.GLFW_KEY_ESCAPE){onClose();return true;}if(k==GLFW.GLFW_KEY_LEFT){changeTab((tab+3)%4);return true;}if(k==GLFW.GLFW_KEY_RIGHT){changeTab((tab+1)%4);return true;}if(k==GLFW.GLFW_KEY_TAB||k==GLFW.GLFW_KEY_DOWN){focus=(focus+1)%Math.max(1,cards.size());page=focus/per();return true;}if(k==GLFW.GLFW_KEY_UP){focus=(focus+cards.size()-1)%Math.max(1,cards.size());page=focus/per();return true;}if(k==GLFW.GLFW_KEY_ENTER){activate(focus);return true;}return super.keyPressed(e);}
+ @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){LeafArt.backdrop(g,width,height);int x=left(),w=panelW(),a=LeafSettings.COLORS[LeafSettings.theme];g.fill(x,2,x+w,height-2,0xee111b19);g.fill(x,2,x+w,4,a);LeafArt.emblem(g,x+6,5,2,1,a);g.text(minecraft.font,"LEAF CLIENT / TEST BUILD",x+29,10,0xffedf8f2,false);
+ String[] tabs={"Modules","Cosmetics","HUD","Settings"};for(int i=0;i<4;i++){int l=x+i*w/4,r=x+(i+1)*w/4;g.fill(l+1,23,r-1,43,i==tab?0xff29483b:0xff192725);g.text(minecraft.font,tabs[i],l+4,29,i==tab?a:0xffedf8f2,false);}
+ for(int j=0;j<per();j++){int i=page*per()+j;if(i>=cards.size())break;Card c=cards.get(i);int col=j%cols(),l=x+col*w/cols()+3,r=x+(col+1)*w/cols()-3,y=47+(j/cols())*29;boolean hover=mx>=l&&mx<r&&my>=y&&my<y+26;g.fill(l,y,r,y+26,hover||i==focus?0xff30483e:c.selected?0xff203b30:0xff192725);if(c.selected)g.fill(l,y,l+2,y+26,a);g.text(minecraft.font,minecraft.font.plainSubstrByWidth(c.label,r-l-10),l+5,y+4,0xfff0f6f2,false);g.text(minecraft.font,c.detail,l+5,y+15,c.selected?a:0xff91a39a,false);}
+ int y=height-17;g.text(minecraft.font,"Prev",x+6,y,0xffe0eee7,false);g.text(minecraft.font,(page+1)+"/"+(maxPage()+1)+" Next",x+w/3+4,y,a,false);g.text(minecraft.font,"Done",x+w*2/3+6,y,0xffe0eee7,false);
  }
  @Override public void onClose(){LeafSettings.save();minecraft.gui.setScreen(parent);}
 }

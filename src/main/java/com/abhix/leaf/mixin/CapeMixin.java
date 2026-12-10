@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class CapeMixin {
  private static final ClientAsset.ResourceTexture[] LEAF_CAPES=new ClientAsset.ResourceTexture[5];
  static {for(int i=1;i<5;i++){Identifier id=Identifier.fromNamespaceAndPath("leafclient","textures/capes/cape_"+i+".png");LEAF_CAPES[i]=new ClientAsset.ResourceTexture(id,id);}}
- @Inject(method="getSkin",at=@At("RETURN"),cancellable=true)
+ @Inject(method="getSkin",at=@At("RETURN"),cancellable=true,require=0)
  private void leaf$cape(CallbackInfoReturnable<PlayerSkin> cir){
   if((Object)this!=Minecraft.getInstance().player||LeafSettings.cape==0)return;
   PlayerSkin s=cir.getReturnValue();if(s==null)return;

@@ -1,6 +1,6 @@
-plugins { id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT' }
+plugins { id 'net.fabricmc.fabric-loom' version '1.17.21' }
 group = 'com.abhix'
-version = '1.0.0'
+version = '1.0.0-beta.1'
 base { archivesName = 'LeafClient' }
 dependencies {
  minecraft 'com.mojang:minecraft:26.2'
@@ -17,6 +17,8 @@ tasks.register('generateLeafCapes') {
   def colors = [0x42e5a1,0x79baff,0xd5a3ff,0xffc477]
   def dir = new File(capeResources.get().asFile,'assets/leafclient/textures/capes')
   dir.mkdirs()
+  def icon=new java.awt.image.BufferedImage(64,64,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+  def g=icon.createGraphics();g.setColor(new java.awt.Color(0x102620));g.fillRoundRect(0,0,64,64,14,14);g.setColor(new java.awt.Color(0x42e5a1));g.fillOval(16,9,35,38);g.setColor(new java.awt.Color(0x102620));g.drawLine(14,53,44,17);g.dispose();javax.imageio.ImageIO.write(icon,'png',new File(dir.parentFile.parentFile,'icon.png'))
   colors.eachWithIndex { rgb, n ->
    def image = new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
    for (int y=0;y<32;y++) for(int x=0;x<64;x++) {

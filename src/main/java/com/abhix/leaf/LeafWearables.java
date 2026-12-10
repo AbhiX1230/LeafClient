@@ -41,14 +41,14 @@ public final class LeafWearables extends RenderLayer<AvatarRenderState,PlayerMod
  }
  @Override public void submit(PoseStack pose,SubmitNodeCollector out,int light,AvatarRenderState state,float yaw,float pitch){
   var local=Minecraft.getInstance().player;
-  int selected=LeafSettings.wearable;
-  if(local==null||state.id!=local.getId()||state.isSpectator||selected==0)return;
-  var material=RenderTypes.entityCutout(TEXTURES[LeafSettings.theme]);
-  if(selected==1){
+  boolean wings=LeafSettings.wings, crownOn=LeafSettings.crown, haloOn=LeafSettings.halo;
+  if(local==null||state.id!=local.getId()||state.isSpectator||(!wings&&!crownOn&&!haloOn))return;
+  var material=RenderTypes.entityCutout(TEXTURES[LeafSettings.cosmeticTheme]);
+  if(wings){
    float flap=(float)(Math.sin(System.nanoTime()/350000000.0)*14);
    pose.pushPose();getParentModel().body.translateAndRotate(pose);pose.translate(0,0.12,0.15);
    pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(25+flap));out.submitModelPart(left,pose,material,light,OverlayTexture.NO_OVERLAY,null);pose.popPose();
    pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-25-flap));out.submitModelPart(right,pose,material,light,OverlayTexture.NO_OVERLAY,null);pose.popPose();pose.popPose();
-  }else{pose.pushPose();getParentModel().head.translateAndRotate(pose);out.submitModelPart(selected==2?crown:halo,pose,material,light,OverlayTexture.NO_OVERLAY,null);pose.popPose();}
+  }if(crownOn||haloOn){pose.pushPose();getParentModel().head.translateAndRotate(pose);if(crownOn)out.submitModelPart(crown,pose,material,light,OverlayTexture.NO_OVERLAY,null);if(haloOn){pose.translate(0,-0.12,0);out.submitModelPart(halo,pose,material,light,OverlayTexture.NO_OVERLAY,null);}pose.popPose();}
  }
 }
