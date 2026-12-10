@@ -1,0 +1,29 @@
+package com.abhix.leaf;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+public final class LeafHomeScreen extends Screen {
+ private static final String[] LABELS={"Singleplayer","Multiplayer","Leaf settings","Minecraft options","Vanilla menu","Quit"};
+ public LeafHomeScreen(){super(Component.literal("Leaf Client"));}
+ private int left(){return width/2-94;}
+ private int top(){return Math.max(48,height/2-42);}
+ @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
+  LeafArt.backdrop(g,width,height);int c=LeafSettings.COLORS[LeafSettings.theme],x=left(),y=top();
+  LeafArt.emblem(g,width/2-43,Math.max(4,y-42),4,1,c);
+  g.text(minecraft.font,"LEAF CLIENT",width/2- minecraft.font.width("LEAF CLIENT")/2,Math.max(5,y-10),0xfff0fff8,false);
+  for(int i=0;i<LABELS.length;i++){int yy=y+i*22;boolean hover=mx>=x&&mx<x+188&&my>=yy&&my<yy+20;g.fill(x,yy,x+188,yy+20,hover?0xff315446:0xff152b25);g.fill(x,yy,x+2,yy+20,c);g.text(minecraft.font,LABELS[i],width/2-minecraft.font.width(LABELS[i])/2,yy+6,0xffeaf5ef,false);}
+  g.text(minecraft.font,"Minecraft 26.2  |  AbhiX",8,height-13,0xff8ca39a,false);
+ }
+ @Override public boolean mouseClicked(MouseButtonEvent e,boolean dbl){
+  if(e.buttonInfo().button()!=0)return super.mouseClicked(e,dbl);
+  if(e.x()>=left()&&e.x()<left()+188){int row=(int)(e.y()-top());if(row>=0&&row/22<LABELS.length&&row%22<20){
+   switch(row/22){case 0->minecraft.gui.setScreen(new SelectWorldScreen(this));case 1->minecraft.gui.setScreen(new JoinMultiplayerScreen(this));case 2->minecraft.gui.setScreen(new LeafScreen(this));case 3->minecraft.gui.setScreen(new OptionsScreen(this,minecraft.options));case 4->minecraft.gui.setScreen(new TitleScreen());case 5->minecraft.stop();}return true;
+  }}return super.mouseClicked(e,dbl);
+ }
+ @Override public boolean shouldCloseOnEsc(){return false;}
+}

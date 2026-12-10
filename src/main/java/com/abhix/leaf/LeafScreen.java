@@ -35,8 +35,10 @@ public final class LeafScreen extends Screen {
    toggle(b,y+178,half,"Effects",LeafSettings.potions,()->LeafSettings.potions=!LeafSettings.potions);
    toggle(b+half+6,y+178,half,"Zoom (C)",LeafSettings.zoom,()->LeafSettings.zoom=!LeafSettings.zoom);
   }else if(tab==1){
-   String[] capes={"None","Emerald cape","Glacier cape","Amethyst cape","Amber cape"};
-   for(int i=0;i<capes.length;i++){final int k=i;add(b,y+34+i*25,c,23,capes[i],i==0?"":"LOCAL CAPE",LeafSettings.cape==i,()->LeafSettings.cape=k);}
+   String[] capes={"None","Emerald","Glacier","Amethyst","Amber"};
+   add(b,y+34,c,30,"Cape: "+capes[LeafSettings.cape],"CLICK TO CYCLE",LeafSettings.cape>0,()->LeafSettings.cape=(LeafSettings.cape+1)%5);
+   String[] wear={"None","Animated wings","Crown","Halo"};
+   for(int i=0;i<wear.length;i++){final int k=i;add(b,y+68+i*30,c,26,wear[i],i==0?"":"LOCAL 3D COSMETIC",LeafSettings.wearable==i,()->LeafSettings.wearable=k);}
   }else if(tab==2){
    add(b,y+34,c,30,"Reset HUD position","",false,()->{LeafSettings.hudX=8;LeafSettings.hudY=8;});
    add(b,y+68,c,30,"Move HUD to top right","",false,()->{LeafSettings.hudX=Math.max(0,width-140);LeafSettings.hudY=8;});
