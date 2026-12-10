@@ -1,6 +1,6 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.17.21' }
 group = 'com.abhix'
-version = '1.0.0-beta.2'
+version = '1.0.0-beta.3'
 base { archivesName = 'LeafClient' }
 dependencies {
  minecraft 'com.mojang:minecraft:26.2'
@@ -10,33 +10,60 @@ dependencies {
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 tasks.withType(JavaCompile).configureEach { options.release = 25; options.encoding = 'UTF-8' }
 
+
+// Original pixel-art atlases generated reproducibly at build time.
 def capeResources = layout.buildDirectory.dir('generated/leaf-capes')
 tasks.register('generateLeafCapes') {
  outputs.dir(capeResources)
  doLast {
-  def colors = [0x42e5a1,0x79baff,0xd5a3ff,0xffc477]
-  def dir = new File(capeResources.get().asFile,'assets/leafclient/textures/capes')
-  dir.mkdirs()
-  def modelDir=new File(dir.parentFile,'cosmetics');modelDir.mkdirs()
-  colors.eachWithIndex { rgb, n ->
-   def img=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
-   for(int y=0;y<32;y++)for(int x=0;x<64;x++) { double shade=0.55+0.42*(1-y/32.0);int rr=(int)(((rgb>>16)&255)*shade),gg=(int)(((rgb>>8)&255)*shade),bb=(int)((rgb&255)*shade);if(x%8==0||y%7==0){rr=Math.min(255,rr+25);gg=Math.min(255,gg+25);bb=Math.min(255,bb+25)};img.setRGB(x,y,(0xff000000|(rr<<16)|(gg<<8)|bb) as int) };javax.imageio.ImageIO.write(img,'png',new File(modelDir,'metal_'+(n+1)+'.png'))
-  }
-  def icon=new java.awt.image.BufferedImage(64,64,java.awt.image.BufferedImage.TYPE_INT_ARGB)
-  def g=icon.createGraphics();g.setColor(new java.awt.Color(0x102620));g.fillRoundRect(0,0,64,64,14,14);g.setColor(new java.awt.Color(0x42e5a1));g.fillOval(16,9,35,38);g.setColor(new java.awt.Color(0x102620));g.drawLine(14,53,44,17);g.dispose();javax.imageio.ImageIO.write(icon,'png',new File(dir.parentFile.parentFile,'icon.png'))
-  colors.eachWithIndex { rgb, n ->
-   def image = new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
-   for (int y=0;y<32;y++) for(int x=0;x<64;x++) {
-    int u=x%12, v=y%17
-    int c=0xff102620
-    if(u==0||u==11||v==0||v==16)c=0xff000000|rgb
-    else if((u==1||u==10)&&(v>1&&v<16))c=0xff25453b
-    else if(v>=3&&v<=12&&u>=2&&u<=9&&Math.abs(u+v-12)<=2)c=0xff000000|rgb
-    else if((u+v)%7==0)c=0xff18372e
-    image.setRGB(x,y,c as int)
+  def root=new File(capeResources.get().asFile,'assets/leafclient')
+  def capes=new File(root,'textures/capes');capes.mkdirs()
+  def models=new File(root,'textures/cosmetics');models.mkdirs()
+  def palettes=[[0x10251f,0x176047,0x42e5a1,0xd0ffdb],[0x111d38,0x315c91,0x79baff,0xe5f7ff],[0x271636,0x694480,0xd5a3ff,0xf9e5ff],[0x352019,0x935a2d,0xffc477,0xfff2c3]]
+  def blend={ int a,int b,double t -> int c=0xff000000;[0,8,16].each { bit -> c|=((int)(((a>>bit)&255)*(1-t)+((b>>bit)&255)*t))<<bit };c }
+  palettes.eachWithIndex { pal,n ->
+   // Minecraft cape UV: two 10x16 faces, two one-pixel sides, top/bottom.
+   def cape=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+   for(int y=0;y<17;y++)for(int x=0;x<22;x++){
+    int u=x>=12?x-12:x-1,v=y-1
+    boolean edge=u<=0||u>=9||v<=0||v>=15
+    int c=blend(pal[0],pal[1],Math.max(0,Math.min(1,(15-v)/15.0)))
+    if(edge)c=pal[2]
+    else if(v==1||v==14)c=pal[1]
+    else if(n==0){ // emerald leaf with branching veins
+     if(v>=3&&v<=12&&u>=2&&u<=7&&Math.abs(u+v-11)<=3)c=pal[2]
+     if(v>=3&&v<=13&&u+v==11)c=pal[3]
+    }else if(n==1){ // glacial mountain / snow
+     if(v>=7&&v>=Math.abs(u-4)+5)c=pal[2]
+     if(v>=6&&v<=9&&Math.abs(u-4)<=v-6)c=pal[3]
+    }else if(n==2){ // night sky / crescent and stars
+     int dx=u-4,dy=v-7;if(dx*dx+dy*dy<=12&&(dx-2)*(dx-2)+(dy+1)*(dy+1)>8)c=pal[3]
+     if((u==7&&v==4)||(u==2&&v==12)||(u==6&&v==11))c=pal[2]
+    }else{ // solar crest
+     int dx=u-4,dy=v-8,dist=dx*dx+dy*dy;if(dist>=5&&dist<=13)c=pal[2]
+     if(dist<=4||((dx==0||dy==0)&&dist<=20))c=pal[3]
+    }
+    cape.setRGB(x,y,c)
    }
-   javax.imageio.ImageIO.write(image,'png',new File(dir,'cape_'+(n+1)+'.png'))
+   javax.imageio.ImageIO.write(cape,'png',new File(capes,'cape_'+(n+1)+'.png'))
+   def feather=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+   def metal=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+   for(int y=0;y<32;y++)for(int x=0;x<64;x++){
+    int u=x%12,v=y%16;int c=blend(pal[1],pal[2],Math.max(0,1-v/16.0))
+    if(u==0||u==11)c=pal[0];else if(u==5||u==6)c=pal[3];else if((v+Math.abs(u-5))%5==0)c=blend(c,pal[0],.35)
+    feather.setRGB(x,y,c)
+    double shine=(Math.sin((x+y)*.36)+1)*.5;metal.setRGB(x,y,blend(pal[1],pal[3],.2+shine*.65))
+   }
+   javax.imageio.ImageIO.write(feather,'png',new File(models,'wing_'+(n+1)+'.png'))
+   javax.imageio.ImageIO.write(metal,'png',new File(models,'metal_'+(n+1)+'.png'))
   }
+  def icon=new java.awt.image.BufferedImage(256,256,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+  def gfx=icon.createGraphics();gfx.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+  gfx.setColor(new java.awt.Color(0x101b20));gfx.fillRoundRect(0,0,256,256,55,55)
+  def leaf=new java.awt.geom.Path2D.Double();leaf.moveTo(49,198);leaf.curveTo(31,76,135,41,213,37);leaf.curveTo(215,132,153,211,65,193);leaf.closePath()
+  gfx.setPaint(new java.awt.GradientPaint(50,200,new java.awt.Color(0x178859),210,37,new java.awt.Color(0x7dffc0)));gfx.fill(leaf)
+  gfx.setColor(new java.awt.Color(0x153d31));gfx.setStroke(new java.awt.BasicStroke(7,1,1));gfx.drawLine(49,207,175,76);gfx.dispose()
+  javax.imageio.ImageIO.write(icon,'png',new File(root,'icon.png'))
  }
 }
 sourceSets.main.resources.srcDir(capeResources)

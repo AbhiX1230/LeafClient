@@ -11,16 +11,16 @@ import java.util.List;
 public final class LeafHud {
  public static final String[] NAMES={"FPS","CPS","Coordinates","Ping","Armor","Effects","Keystrokes","Badge","Held item"};
  private static final ArrayDeque<Long> left=new ArrayDeque<>(),right=new ArrayDeque<>();
- private static final String[] cached=new String[9]; private static List<String> effects=List.of();
+ private static final String[] cached=new String[9]; private static List<String> effects=List.of();private static final String[] EMPTY=new String[0];private static final String[][] display=new String[9][];private static final int[] measured=new int[9];private static int ticks;static{java.util.Arrays.fill(display,EMPTY);}
  public static void register(){HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,Identifier.fromNamespaceAndPath("leafclient","hud"),(g,d)->draw(g));}
  public static synchronized void click(int button){if(button==0)left.addLast(System.nanoTime());else if(button==1)right.addLast(System.nanoTime());}
  private static void trim(ArrayDeque<Long> q,long now){while(!q.isEmpty()&&now-q.peekFirst()>1000000000L)q.removeFirst();}
  private static synchronized String cps(){long n=System.nanoTime();trim(left,n);trim(right,n);return left.size()+" / "+right.size()+" CPS";}
  public static void tick(Minecraft m){
   if(m.player==null){synchronized(LeafHud.class){left.clear();right.clear();}java.util.Arrays.fill(cached,null);effects=List.of();return;}
-  cached[2]=m.player.getBlockX()+" / "+m.player.getBlockY()+" / "+m.player.getBlockZ();
+  if(++ticks%2!=0)return;cached[2]=m.player.getBlockX()+" / "+m.player.getBlockY()+" / "+m.player.getBlockZ();
   var info=m.getConnection()==null?null:m.getConnection().getPlayerInfo(m.player.getUUID());cached[3]=info==null?"Local world":info.getLatency()+" ms";
-  cached[4]="Armor "+m.player.getArmorValue()+" / 20";var held=m.player.getMainHandItem();cached[8]=held.isDamageableItem()?held.getHoverName().getString()+" "+(held.getMaxDamage()-held.getDamageValue())+"/"+held.getMaxDamage():null;List<String> list=new ArrayList<>();for(var e:m.player.getActiveEffects()){if(list.size()>=6)break;list.add(e.getEffect().value().getDisplayName().getString()+" "+(e.getDuration()/20)+"s");}effects=List.copyOf(list);
+  cached[4]="Armor "+m.player.getArmorValue()+" / 20";var held=m.player.getMainHandItem();cached[8]=held.isDamageableItem()?held.getHoverName().getString()+" "+(held.getMaxDamage()-held.getDamageValue())+"/"+held.getMaxDamage():null;List<String> list=new ArrayList<>();for(var e:m.player.getActiveEffects()){if(list.size()>=6)break;list.add(e.getEffect().value().getDisplayName().getString()+" "+(e.getDuration()/20)+"s");}effects=List.copyOf(list);for(int i=0;i<9;i++){if(!enabled(i)||i==6||i==7){display[i]=EMPTY;continue;}String[] values=lines(i,m,false).toArray(String[]::new);if(!java.util.Arrays.equals(display[i],values)){display[i]=values;int w=64;for(String value:values)w=Math.max(w,m.font.width(value)+12);measured[i]=Math.min(200,w);}}
  }
  public static boolean enabled(int i){return switch(i){case 0->LeafSettings.fps;case 1->LeafSettings.cps;case 2->LeafSettings.coords;case 3->LeafSettings.ping;case 4->LeafSettings.armor;case 5->LeafSettings.potions;case 6->LeafSettings.keys;case 7->LeafSettings.cosmetic>0;case 8->LeafSettings.durability;default->false;};}
  public static List<String> lines(int i,Minecraft m,boolean preview){
@@ -46,7 +46,7 @@ public final class LeafHud {
   int w=boxWidth(i,m,preview);for(String t:lines(i,m,preview)){LeafArt.rounded(g,x,y,w,17,bg());g.fill(x,y,x+2,y+17,color);g.text(m.font,m.font.plainSubstrByWidth(t,w-10),x+5,y+4,0xffffffff,false);y+=19;}
  }
  private static void draw(GuiGraphicsExtractor g){Minecraft m=Minecraft.getInstance();if(m.player==null||m.gui.screen()!=null)return;
-  for(int i=0;i<9;i++)if(enabled(i))render(i,g,m,x(i,g.guiWidth(),m,false),y(i,g.guiHeight(),m,false),false);
+  for(int i=0;i<9;i++)if(enabled(i)){if(i==6||i==7){render(i,g,m,x(i,g.guiWidth(),m,false),y(i,g.guiHeight(),m,false),false);continue;}String[] lines=display[i];if(lines.length==0)continue;int w=measured[i],x=Math.max(0,Math.min(LeafSettings.moduleX[i],g.guiWidth()-w)),y=Math.max(0,Math.min(LeafSettings.moduleY[i],g.guiHeight()-lines.length*19));for(String value:lines){g.fill(x,y,x+w,y+17,bg());g.fill(x,y,x+2,y+17,LeafArt.accent());g.text(m.font,value,x+5,y+4,LeafArt.WHITE,false);y+=19;}}
   if(LeafSettings.crosshair){int cx=g.guiWidth()/2,cy=g.guiHeight()/2,c=LeafSettings.COLORS[LeafSettings.crossTheme],s=LeafSettings.crossSize,k=LeafSettings.crossGap,t=LeafSettings.crossThickness,o=t/2;g.fill(cx-k-s,cy-o,cx-k,cy-o+t,c);g.fill(cx+k+1,cy-o,cx+k+s+1,cy-o+t,c);g.fill(cx-o,cy-k-s,cx-o+t,cy-k,c);g.fill(cx-o,cy+k+1,cx-o+t,cy+k+s+1,c);}
  }
 }

@@ -10,26 +10,21 @@ import net.minecraft.client.input.KeyEvent;
 import org.lwjgl.glfw.GLFW;
 import net.minecraft.network.chat.Component;
 public final class LeafHomeScreen extends Screen {
- private int focus=0;private static final String[] LABELS={"Singleplayer","Multiplayer","Leaf settings","Minecraft options","Vanilla menu","Quit"};
+ private static final String[] LABEL={"Singleplayer","Multiplayer","Leaf settings","Minecraft options","Vanilla menu","Quit"};
+ private static final String[] DETAIL={"Continue your adventure","Join your favorite servers","Modules, cosmetics & appearance","Video, audio & controls","",""};
+ private final int[] bx=new int[6],by=new int[6],bw=new int[6],bh=new int[6];private final float[] hover=new float[6];private int focus=-1,brandX,brandY;private boolean wide;private long last;
  public LeafHomeScreen(){super(Component.literal("Leaf Client"));}
- private int left(){return (width-buttonW())/2;}
- private int step(){return Math.max(12,Math.min(22,(height-37)/6));}
- private int top(){return Math.max(16,Math.min(height-6*step()-14,(height-6*step())/2));}
- private int buttonW(){return Math.min(188,width-8);}
- @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
-  LeafArt.backdrop(g,width,height);int c=LeafSettings.COLORS[LeafSettings.theme],x=left(),y=top();
-  LeafArt.emblem(g,width/2-43,Math.max(4,y-42),4,1,c);
-  g.text(minecraft.font,"LEAF CLIENT",width/2- minecraft.font.width("LEAF CLIENT")/2,Math.max(5,y-10),0xfff0fff8,false);
-  for(int i=0;i<LABELS.length;i++){int yy=y+i*step();boolean hover=mx>=x&&mx<x+buttonW()&&my>=yy&&my<yy+step()-2;LeafArt.panel(g,x,yy,buttonW(),step()-2,hover||focus==i?0xff315446:0xff152b25);g.fill(x,yy,x+2,yy+step()-2,c);g.text(minecraft.font,LABELS[i],width/2-minecraft.font.width(LABELS[i])/2,yy+Math.max(2,(step()-10)/2),0xffeaf5ef,false);}
-  g.text(minecraft.font,"Minecraft 26.2  |  AbhiX",8,height-13,0xff8ca39a,false);
- }
- @Override public boolean mouseClicked(MouseButtonEvent e,boolean dbl){
-  if(e.buttonInfo().button()!=0)return super.mouseClicked(e,dbl);
-  if(e.x()>=left()&&e.x()<left()+buttonW()){int row=(int)(e.y()-top());if(row>=0&&row/step()<LABELS.length&&row%step()<step()-2){
-   activate(row/step());return true;
-  }}return super.mouseClicked(e,dbl);
- }
- private void activate(int index){switch(index){case 0->minecraft.gui.setScreen(new SelectWorldScreen(this));case 1->minecraft.gui.setScreen(new JoinMultiplayerScreen(this));case 2->minecraft.gui.setScreen(new LeafScreen(this));case 3->minecraft.gui.setScreen(new OptionsScreen(this,minecraft.options,false));case 4->minecraft.gui.setScreen(new TitleScreen());case 5->minecraft.stop();}}
- @Override public boolean keyPressed(KeyEvent e){int k=e.key();if(k==GLFW.GLFW_KEY_DOWN||k==GLFW.GLFW_KEY_TAB){focus=(focus+1)%LABELS.length;return true;}if(k==GLFW.GLFW_KEY_UP){focus=(focus+LABELS.length-1)%LABELS.length;return true;}if(k==GLFW.GLFW_KEY_ENTER){activate(focus);return true;}return super.keyPressed(e);}
+ @Override protected void init(){wide=width>=470&&height>=230;int w=Math.min(226,width-20);int h=Math.max(16,Math.min(34,(height-90)/5));int gap=5;int x=wide?width/2+12:(width-w)/2;int y=wide?(height-(4*(h+gap)+h))/2:Math.max(52,(height-5*(h+gap)+42)/2);
+ brandX=wide?width/4:width/2;brandY=wide?height/2-45:Math.max(4,y-48);
+ for(int i=0;i<4;i++){bx[i]=x;by[i]=y+i*(h+gap);bw[i]=w;bh[i]=h;}for(int i=4;i<6;i++){bx[i]=x+(i-4)*(w/2+2);by[i]=y+4*(h+gap);bw[i]=w/2-2;bh[i]=Math.max(14,h-4);}}
+ private boolean hit(int i,double x,double y){return x>=bx[i]&&x<bx[i]+bw[i]&&y>=by[i]&&y<by[i]+bh[i];}
+ @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){LeafArt.backdrop(g,width,height);int a=LeafArt.accent();long now=System.nanoTime();float t=last==0?1:Math.min(1,(now-last)/85000000f);last=now;
+ if(wide){g.fill(width/2-12,25,width/2-11,height-25,LeafArt.EDGE);LeafArt.emblem(g,brandX-27,brandY-19,6,1,a);LeafArt.centered(g,minecraft.font,"L E A F   C L I E N T",brandX,brandY+39,LeafArt.WHITE);LeafArt.centered(g,minecraft.font,"A cleaner way to play.",brandX,brandY+55,LeafArt.MUTED);LeafArt.centered(g,minecraft.font,"MINECRAFT  /  26.2",brandX,brandY+73,a);}else{LeafArt.emblem(g,brandX-13,brandY,3,1,a);LeafArt.centered(g,minecraft.font,"L E A F   C L I E N T",brandX,brandY+28,LeafArt.WHITE);}
+ for(int i=0;i<6;i++){boolean on=hit(i,mx,my)||focus==i;hover[i]=LeafSettings.fastUi||LeafSettings.reducedMotion?(on?1:0):hover[i]+((on?1:0)-hover[i])*t;int color=LeafArt.mix(i==0?0xff235444:LeafArt.CARD,i==0?0xff347c5d:0xff344752,hover[i]);LeafArt.panel(g,bx[i],by[i],bw[i],bh[i],color);if(i==0)g.fill(bx[i]+3,by[i]+5,bx[i]+5,by[i]+bh[i]-5,a);
+ if(i<4&&bh[i]>=30){g.text(minecraft.font,LABEL[i],bx[i]+12,by[i]+6,LeafArt.WHITE,false);g.text(minecraft.font,DETAIL[i],bx[i]+12,by[i]+18,LeafArt.MUTED,false);g.text(minecraft.font,">",bx[i]+bw[i]-15,by[i]+11,a,false);}else LeafArt.centered(g,minecraft.font,LABEL[i],bx[i]+bw[i]/2,by[i]+(bh[i]-8)/2,LeafArt.WHITE);}
+ g.text(minecraft.font,"LEAF  /  BETA 03",8,height-12,LeafArt.MUTED,false);String footer="AbhiX  |  26.2";g.text(minecraft.font,footer,width-minecraft.font.width(footer)-8,height-12,LeafArt.MUTED,false);}
+ @Override public boolean mouseClicked(MouseButtonEvent e,boolean dbl){if(e.buttonInfo().button()!=0)return false;for(int i=0;i<6;i++)if(hit(i,e.x(),e.y())){activate(i);return true;}return false;}
+ private void activate(int i){switch(i){case 0->minecraft.gui.setScreen(new SelectWorldScreen(this));case 1->minecraft.gui.setScreen(new JoinMultiplayerScreen(this));case 2->minecraft.gui.setScreen(new LeafScreen(this));case 3->minecraft.gui.setScreen(new OptionsScreen(this,minecraft.options,false));case 4->minecraft.gui.setScreen(new TitleScreen());case 5->minecraft.stop();}}
+ @Override public boolean keyPressed(KeyEvent e){int k=e.key();if(k==GLFW.GLFW_KEY_DOWN||k==GLFW.GLFW_KEY_TAB){focus=(focus+1)%6;return true;}if(k==GLFW.GLFW_KEY_UP){focus=(focus+5)%6;return true;}if(k==GLFW.GLFW_KEY_ENTER){activate(Math.max(0,focus));return true;}return super.keyPressed(e);}
  @Override public boolean shouldCloseOnEsc(){return false;}
 }
