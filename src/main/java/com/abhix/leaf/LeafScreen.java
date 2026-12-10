@@ -11,5 +11,5 @@ public final class LeafScreen extends Screen {
  addRenderableWidget(Button.builder(Component.literal("Back"),b->onClose()).bounds(x,y+34,200,24).build());
  }
  private Component label(){return Component.literal("Toggle Sprint: "+(LeafSettings.sprint?"ON":"OFF"));}
- @Override public void onClose(){minecraft.setScreen(parent);}
+ @Override public void onClose(){minecraft.gui.setScreen(parent);}
 }

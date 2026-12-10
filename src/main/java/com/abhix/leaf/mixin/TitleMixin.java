@@ -13,6 +13,6 @@ public abstract class TitleMixin extends Screen {
  protected TitleMixin(Component title){super(title);}
  @Inject(method="init",at=@At("TAIL"))
  private void leaf$init(CallbackInfo ci){
- addRenderableWidget(Button.builder(Component.literal("Leaf Client"),b->minecraft.setScreen(new LeafScreen(this))).bounds(8,8,110,20).build());
+ addRenderableWidget(Button.builder(Component.literal("Leaf Client"),b->minecraft.gui.setScreen(new LeafScreen(this))).bounds(8,8,110,20).build());
  }
 }

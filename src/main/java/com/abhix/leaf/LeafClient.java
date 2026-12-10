@@ -10,9 +10,9 @@ public final class LeafClient implements ClientModInitializer {
   LeafSettings.load();
   ClientTickEvents.END_CLIENT_TICK.register(client -> {
    boolean down = GLFW.glfwGetKey(client.getWindow().handle(), GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
-   if (down && !held && (client.screen == null || client.screen instanceof TitleScreen)) client.setScreen(new LeafScreen(client.screen));
+   if (down && !held && (client.gui.screen() == null || client.gui.screen() instanceof TitleScreen)) client.gui.setScreen(new LeafScreen(client.gui.screen()));
    held = down;
-   if (client.player != null && client.screen == null && LeafSettings.sprint && client.player.zza > 0 && !client.player.isShiftKeyDown()) client.player.setSprinting(true);
+   if (client.player != null && client.gui.screen() == null && LeafSettings.sprint && client.player.zza > 0 && !client.player.isShiftKeyDown()) client.player.setSprinting(true);
   });
  }
 }
