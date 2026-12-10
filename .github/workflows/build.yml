@@ -1,24 +1,19 @@
-name: Build Leaf Client 1.21.11
-on:
-  push:
-  workflow_dispatch:
+name: Build Leaf Client
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.1'
-      - run: gradle --no-daemon build --stacktrace
+      - run: gradle build --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: LeafClient-1.21.11
-          path: build/libs/LeafClient-1.21.11-1.0.0.jar
-          if-no-files-found: error
+          name: LeafClient
+          path: build/libs/LeafClient-1.0.0.jar

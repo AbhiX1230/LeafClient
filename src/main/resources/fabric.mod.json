@@ -1,1 +1,25 @@
-{"schemaVersion":1,"id":"leafclient","version":"${version}","name":"Leaf Client","description":"Vanilla-inspired botanical-themed client UI for Minecraft 1.21.11.","authors":["AbhiX"],"license":"MIT","environment":"client","entrypoints":{"client":["com.leafclient.LeafClient"]},"mixins":["leafclient.mixins.json"],"depends":{"fabricloader":">=0.18.4","minecraft":"1.21.11","java":">=21","fabric-api":"*"}}
+{
+  "schemaVersion": 1,
+  "id": "leafclient",
+  "version": "1.0.0",
+  "name": "Leaf Client",
+  "description": "Emerald-themed client utilities",
+  "authors": [
+    "AbhiX"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.abhix.leaf.LeafClient"
+    ]
+  },
+  "mixins": [
+    "leaf.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
