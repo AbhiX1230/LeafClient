@@ -18,14 +18,14 @@ import net.minecraft.resources.Identifier;
 public final class LeafWearables extends RenderLayer<AvatarRenderState,PlayerModel> {
  private final ModelPart left,right,crown,halo;
  private static final Identifier[] TEXTURES=new Identifier[4];
- static {for(int i=0;i<4;i++)TEXTURES[i]=Identifier.fromNamespaceAndPath("leafclient","textures/capes/cape_"+(i+1)+".png");}
+ static {for(int i=0;i<4;i++)TEXTURES[i]=Identifier.fromNamespaceAndPath("leafclient","textures/cosmetics/metal_"+(i+1)+".png");}
  public static void register(){LivingEntityRenderLayerRegistrationCallback.EVENT.register((type,renderer,helper,context)->{if(renderer instanceof AvatarRenderer<?> avatar)helper.register(new LeafWearables(avatar));});}
  private static CubeListBuilder wing(boolean mirror){
   CubeListBuilder c=CubeListBuilder.create();
-  for(int i=0;i<7;i++){
+  for(int i=0;i<9;i++){
    int x=mirror?-2-i*2:i*2;
-   c.texOffs(0,0).addBox(x,-4+i*.6f,0,2,10-i*.7f,1);
-   c.texOffs(0,0).addBox(x,-5+i*.6f,0,2,1,2);
+   c.texOffs(0,0).addBox(x,-5+i*.45f,0,2,11-i*.65f,1);
+   c.texOffs(16,0).addBox(x,-6+i*.45f,0,2,1,2);c.texOffs(24,0).addBox(x,-2+i*.3f,1,1,6-i*.4f,1);
   }
   return c;
  }
@@ -43,12 +43,13 @@ public final class LeafWearables extends RenderLayer<AvatarRenderState,PlayerMod
   var local=Minecraft.getInstance().player;
   boolean wings=LeafSettings.wings, crownOn=LeafSettings.crown, haloOn=LeafSettings.halo;
   if(local==null||state.id!=local.getId()||state.isSpectator||(!wings&&!crownOn&&!haloOn))return;
-  var material=RenderTypes.entityCutout(TEXTURES[LeafSettings.cosmeticTheme]);
+  if(LeafSettings.hideArmor){if(!local.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty())wings=false;if(!local.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty())crownOn=false;}
+  var material=RenderTypes.entityCutout(TEXTURES[LeafSettings.wingTheme]);
   if(wings){
-   float flap=(float)(Math.sin(System.nanoTime()/350000000.0)*14);
-   pose.pushPose();getParentModel().body.translateAndRotate(pose);pose.translate(0,0.12,0.15);
+   float flap=LeafSettings.reducedMotion||LeafSettings.animationSpeed==0?0:(float)(Math.sin(System.nanoTime()/1e9*(LeafSettings.animationSpeed+1))*12);
+   pose.pushPose();getParentModel().body.translateAndRotate(pose);pose.translate(0,0.12,0.22);
    pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(25+flap));out.submitModelPart(left,pose,material,light,OverlayTexture.NO_OVERLAY,null);pose.popPose();
    pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-25-flap));out.submitModelPart(right,pose,material,light,OverlayTexture.NO_OVERLAY,null);pose.popPose();pose.popPose();
-  }if(crownOn||haloOn){pose.pushPose();getParentModel().head.translateAndRotate(pose);if(crownOn)out.submitModelPart(crown,pose,material,light,OverlayTexture.NO_OVERLAY,null);if(haloOn){pose.translate(0,-0.12,0);out.submitModelPart(halo,pose,material,light,OverlayTexture.NO_OVERLAY,null);}pose.popPose();}
+  }if(crownOn||haloOn){pose.pushPose();getParentModel().head.translateAndRotate(pose);if(crownOn)out.submitModelPart(crown,pose,RenderTypes.entityCutout(TEXTURES[LeafSettings.crownTheme]),light,OverlayTexture.NO_OVERLAY,null);if(haloOn){pose.translate(0,-0.12,0);out.submitModelPart(halo,pose,RenderTypes.entityCutout(TEXTURES[LeafSettings.haloTheme]),light,OverlayTexture.NO_OVERLAY,null);}pose.popPose();}
  }
 }

@@ -1,4 +1,2 @@
-# Leaf Client — 1.0.0-beta.1
-Bug-testing candidate for Minecraft 26.2 (Fabric, Java 25). Download the build artifact from GitHub Actions. Install matching Fabric API and only one Leaf jar.
-Right Shift opens the dashboard; C zooms (both rebindable). Independent HUD positions, opacity, snapping, keyboard navigation, local cosmetics, home menu, configurable crosshair accents, brightness and module toggles. Cosmetics are local-only.
-See [TESTING.md](TESTING.md) for known limitations and the bug-testing matrix. Report bugs in GitHub Issues with logs and steps. Compilation does not guarantee runtime stability.
+# Leaf Client — 1.0.0-beta.2
+Minecraft 26.2 / Java 25 / Fabric API. Premium UI pass: rounded cards, search, toggle switches, hover transitions, reduced-motion mode, keyboard home navigation, local wardrobe with stylized rotating preview, separate wearable textures and colors, armor-aware visibility, adjustable wing motion, crosshair color/thickness, held-item durability, cached effect data, smooth zoom release, config profile export/import. Existing HUD editor and modules retained. Download from Actions; install only one Leaf jar. See TESTING.md. Not a stable release; runtime appearance and FPS require testing.

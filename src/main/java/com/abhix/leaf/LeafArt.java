@@ -2,9 +2,9 @@ package com.abhix.leaf;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 public final class LeafArt {
  private static final String[] LEAF={"000001111","000111111","001111110","011111100","011111000","001110000","011000000","110000000"},WINGS={"100000001","110000011","111000111","111101111","011111110","001111100","000101000"},CROWN={"100010001","110111011","111111111","011111110","011111110","011111110"};
- public static void emblem(GuiGraphicsExtractor g,int x,int y,int s,int type,int color){
- String[] rows=switch(type){case 2->WINGS;case 3->CROWN;default->LEAF;};
- for(int j=0;j<rows.length;j++)for(int i=0;i<rows[j].length();i++)if(rows[j].charAt(i)=='1'){int xx=x+i*s,yy=y+j*s;g.fill(xx,yy,xx+s,yy+s,color);if(s>=4){g.fill(xx,yy,xx+s,yy+1,0x66ffffff);g.fill(xx,yy+s-1,xx+s,yy+s,0x55000000);}}
- }
- public static void backdrop(GuiGraphicsExtractor g,int w,int h){g.fillGradient(0,0,w,h,0xff0b211b,0xff101318);long t=System.currentTimeMillis();for(int i=0;i<(LeafSettings.particles?32:0);i++){int x=(int)((i*97L+t/80)%Math.max(1,w));int y=(int)((i*53L+t/110)%Math.max(1,h));g.fill(x,y,x+2,y+2,0x5542e5a1);}}
+ public static int mix(int a,int b,float t){t=Math.max(0,Math.min(1,t));int r=0;for(int i=0;i<32;i+=8)r|=Math.round(((a>>>i)&255)*(1-t)+((b>>>i)&255)*t)<<i;return r;}
+ public static void rounded(GuiGraphicsExtractor g,int x,int y,int w,int h,int color){if(w<6||h<6){if(w>0&&h>0)g.fill(x,y,x+w,y+h,color);return;}g.fill(x+3,y,x+w-3,y+h,color);g.fill(x+1,y+2,x+3,y+h-2,color);g.fill(x+w-3,y+2,x+w-1,y+h-2,color);g.fill(x,y+4,x+1,y+h-4,color);g.fill(x+w-1,y+4,x+w,y+h-4,color);}
+ public static void panel(GuiGraphicsExtractor g,int x,int y,int w,int h,int color){rounded(g,x+1,y+2,w,h,0x55000000);rounded(g,x,y,w,h,color);}
+ public static void emblem(GuiGraphicsExtractor g,int x,int y,int s,int type,int color){String[] rows=switch(type){case 2->WINGS;case 3->CROWN;default->LEAF;};for(int j=0;j<rows.length;j++)for(int i=0;i<rows[j].length();i++)if(rows[j].charAt(i)=='1'){int xx=x+i*s,yy=y+j*s;g.fill(xx,yy,xx+s,yy+s,mix(color,0xff0d3326,j*.035f));}}
+ public static void backdrop(GuiGraphicsExtractor g,int w,int h){int accent=LeafSettings.COLORS[LeafSettings.theme];g.fillGradient(0,0,w,h,mix(0xff10151a,accent,.11f),0xff090e12);if(!LeafSettings.particles)return;double t=LeafSettings.reducedMotion?0:System.nanoTime()/1e9;for(int i=0;i<24;i++){int x=(int)((i*97+t*(3+i%4))%Math.max(1,w)),y=(int)((i*53+t*(2+i%3))%Math.max(1,h));g.fill(x,y,x+1+i%2,y+1+i%2,(accent&0xffffff)|0x33000000);}}
 }
