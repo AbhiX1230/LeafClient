@@ -43,7 +43,7 @@ tasks.register('generateLeafCapes') {
      int dx=u-4,dy=v-8,dist=dx*dx+dy*dy;if(dist>=5&&dist<=13)c=pal[2]
      if(dist<=4||((dx==0||dy==0)&&dist<=20))c=pal[3]
     }
-    cape.setRGB(x,y,c)
+    cape.setRGB(x,y,(c|0xff000000) as int)
    }
    javax.imageio.ImageIO.write(cape,'png',new File(capes,'cape_'+(n+1)+'.png'))
    def feather=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
@@ -51,7 +51,7 @@ tasks.register('generateLeafCapes') {
    for(int y=0;y<32;y++)for(int x=0;x<64;x++){
     int u=x%12,v=y%16;int c=blend(pal[1],pal[2],Math.max(0,1-v/16.0))
     if(u==0||u==11)c=pal[0];else if(u==5||u==6)c=pal[3];else if((v+Math.abs(u-5))%5==0)c=blend(c,pal[0],.35)
-    feather.setRGB(x,y,c)
+    feather.setRGB(x,y,(c|0xff000000) as int)
     double shine=(Math.sin((x+y)*.36)+1)*.5;metal.setRGB(x,y,blend(pal[1],pal[3],.2+shine*.65))
    }
    javax.imageio.ImageIO.write(feather,'png',new File(models,'wing_'+(n+1)+'.png'))
