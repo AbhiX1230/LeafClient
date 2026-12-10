@@ -9,3 +9,28 @@ dependencies {
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 tasks.withType(JavaCompile).configureEach { options.release = 25; options.encoding = 'UTF-8' }
+
+def capeResources = layout.buildDirectory.dir('generated/leaf-capes')
+tasks.register('generateLeafCapes') {
+ outputs.dir(capeResources)
+ doLast {
+  def colors = [0x42e5a1,0x79baff,0xd5a3ff,0xffc477]
+  def dir = new File(capeResources.get().asFile,'assets/leafclient/textures/capes')
+  dir.mkdirs()
+  colors.eachWithIndex { rgb, n ->
+   def image = new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
+   for (int y=0;y<32;y++) for(int x=0;x<64;x++) {
+    int u=x%12, v=y%17
+    int c=0xff102620
+    if(u==0||u==11||v==0||v==16)c=0xff000000|rgb
+    else if((u==1||u==10)&&(v>1&&v<16))c=0xff25453b
+    else if(v>=3&&v<=12&&u>=2&&u<=9&&Math.abs(u+v-12)<=2)c=0xff000000|rgb
+    else if((u+v)%7==0)c=0xff18372e
+    image.setRGB(x,y,c as int)
+   }
+   javax.imageio.ImageIO.write(image,'png',new File(dir,'cape_'+(n+1)+'.png'))
+  }
+ }
+}
+sourceSets.main.resources.srcDir(capeResources)
+tasks.named('processResources') { dependsOn tasks.named('generateLeafCapes') }

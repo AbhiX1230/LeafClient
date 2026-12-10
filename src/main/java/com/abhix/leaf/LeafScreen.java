@@ -1,17 +1,72 @@
 package com.abhix.leaf;
-import net.minecraft.client.gui.GuiGraphicsExtractor;import net.minecraft.client.gui.screens.Screen;import net.minecraft.client.gui.components.Button;import net.minecraft.network.chat.Component;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+/** Custom rendered dashboard: no vanilla button textures. */
 public final class LeafScreen extends Screen {
- private final Screen parent; private int tab=0; private boolean dragging=false; private int offsetX,offsetY;
+ private final Screen parent;
+ private final List<Card> cards=new ArrayList<>();
+ private int tab,dragX,dragY;
+ private boolean dragging;
+ private record Card(int x,int y,int w,int h,String title,String detail,boolean active,Runnable action){
+  boolean hit(double mx,double my){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
+ }
  public LeafScreen(Screen parent){super(Component.literal("Leaf Client"));this.parent=parent;}
- private void button(String name,int x,int y,int w,Runnable action){addRenderableWidget(Button.builder(Component.literal(name),b->{action.run();LeafSettings.save();rebuildWidgets();}).bounds(x,y,w,20).build());}
- private String state(String n,boolean v){return n+"  "+(v?"ON":"OFF");}
- @Override protected void init(){int x=width/2-140,y=Math.max(40,height/2-80);
- button("Modules",x,y,68,()->tab=0);button("Cosmetics",x+71,y,68,()->tab=1);button("Layout",x+142,y,68,()->tab=2);button("Extras",x+213,y,67,()->tab=3);
- if(tab==0){button(state("Sprint",LeafSettings.sprint),x,y+28,135,()->LeafSettings.sprint=!LeafSettings.sprint);button(state("FPS",LeafSettings.fps),x+145,y+28,135,()->LeafSettings.fps=!LeafSettings.fps);button(state("Coordinates",LeafSettings.coords),x,y+52,135,()->LeafSettings.coords=!LeafSettings.coords);button(state("Keystrokes",LeafSettings.keys),x+145,y+52,135,()->LeafSettings.keys=!LeafSettings.keys);button(state("CPS",LeafSettings.cps),x,y+76,135,()->LeafSettings.cps=!LeafSettings.cps);button(state("Crosshair accent",LeafSettings.crosshair),x+145,y+76,135,()->LeafSettings.crosshair=!LeafSettings.crosshair);}
- if(tab==1){button("Theme: "+LeafSettings.THEMES[LeafSettings.theme],x,y+28,135,()->LeafSettings.theme=(LeafSettings.theme+1)%4);button("Badge: "+LeafSettings.COSMETICS[LeafSettings.cosmetic],x+145,y+28,135,()->LeafSettings.cosmetic=(LeafSettings.cosmetic+1)%4);}
- if(tab==3){button(state("Ping",LeafSettings.ping),x,y+28,135,()->LeafSettings.ping=!LeafSettings.ping);button(state("Armor",LeafSettings.armor),x+145,y+28,135,()->LeafSettings.armor=!LeafSettings.armor);button(state("Effects",LeafSettings.potions),x,y+52,135,()->LeafSettings.potions=!LeafSettings.potions);button(state("Zoom (C)",LeafSettings.zoom),x+145,y+52,135,()->LeafSettings.zoom=!LeafSettings.zoom);button(state("Fullbright",LeafSettings.bright),x,y+76,135,()->LeafSettings.bright=!LeafSettings.bright);button(state("Particles",LeafSettings.particles),x+145,y+76,135,()->LeafSettings.particles=!LeafSettings.particles);}
- if(tab==2){button("Left",x,y+28,65,()->LeafSettings.hudX=Math.max(0,LeafSettings.hudX-8));button("Right",x+70,y+28,65,()->LeafSettings.hudX+=8);button("Up",x+145,y+28,65,()->LeafSettings.hudY=Math.max(0,LeafSettings.hudY-8));button("Down",x+215,y+28,65,()->LeafSettings.hudY+=8);button("Reset position",x,y+52,280,()->{LeafSettings.hudX=8;LeafSettings.hudY=8;});}
- addRenderableWidget(Button.builder(Component.literal("Done"),b->onClose()).bounds(x,y+110,280,20).build());}
- @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){LeafArt.backdrop(g,width,height);if(tab==2){boolean down=org.lwjgl.glfw.GLFW.glfwGetMouseButton(minecraft.getWindow().handle(),0)==1;int hx=Math.min(LeafSettings.hudX,Math.max(0,width-110)),hy=Math.min(LeafSettings.hudY,Math.max(0,height-24));if(!down&&dragging){dragging=false;LeafSettings.save();}if(down&&!dragging&&mx>=hx&&mx<hx+110&&my>=hy&&my<hy+24){dragging=true;offsetX=mx-hx;offsetY=my-hy;}if(dragging){LeafSettings.hudX=Math.max(0,Math.min(width-110,mx-offsetX));LeafSettings.hudY=Math.max(0,Math.min(height-24,my-offsetY));}}int x=width/2-150,y=Math.max(40,height/2-80);g.fill(x,y-8,x+300,y+138,0xff17231f);g.fill(x,y-8,x+300,y-6,LeafSettings.COLORS[LeafSettings.theme]);super.extractRenderState(g,mx,my,dt);LeafArt.emblem(g,width/2-70,8,2,1,LeafSettings.COLORS[LeafSettings.theme]);g.text(minecraft.font,"LEAF CLIENT",width/2-43,12,0xffffffff,false);if(tab==1&&LeafSettings.cosmetic>0)LeafArt.emblem(g,width/2-18,y+56,4,LeafSettings.cosmetic,LeafSettings.COLORS[LeafSettings.theme]);if(tab==2){int hx=Math.min(LeafSettings.hudX,Math.max(0,width-110)),hy=Math.min(LeafSettings.hudY,Math.max(0,height-24));g.fill(hx,hy,hx+110,hy+24,0xff243b32);g.fill(hx,hy,hx+110,hy+2,LeafSettings.COLORS[LeafSettings.theme]);g.text(minecraft.font,"Drag HUD here",hx+8,hy+8,0xffffffff,false);}if(tab==2)g.text(minecraft.font,"HUD position: "+LeafSettings.hudX+", "+LeafSettings.hudY,x+12,y+83,0xffffffff,false);}
+ private void add(int x,int y,int w,int h,String t,String d,boolean a,Runnable r){cards.add(new Card(x,y,w,h,t,d,a,r));}
+ private void toggle(int x,int y,int w,String t,boolean on,Runnable r){add(x,y,w,32,t,on?"ENABLED":"DISABLED",on,r);}
+ private void layout(){
+  cards.clear();int w=Math.min(390,width-16),x=(width-w)/2,y=Math.max(6,(height-210)/2),side=82,b=x+side+8,c=w-side-17,half=(c-6)/2;
+  String[] tabs={"Modules","Cosmetics","HUD layout","Settings"};
+  for(int i=0;i<4;i++){final int k=i;add(x+5,y+36+i*29,side-9,25,tabs[i],"",tab==i,()->{tab=k;dragging=false;});}
+  add(x+5,y+174,side-9,23,"Done","",false,this::onClose);
+  if(tab==0){
+   toggle(b,y+34,half,"Toggle Sprint",LeafSettings.sprint,()->LeafSettings.sprint=!LeafSettings.sprint);
+   toggle(b+half+6,y+34,half,"FPS",LeafSettings.fps,()->LeafSettings.fps=!LeafSettings.fps);
+   toggle(b,y+70,half,"Coordinates",LeafSettings.coords,()->LeafSettings.coords=!LeafSettings.coords);
+   toggle(b+half+6,y+70,half,"Keystrokes",LeafSettings.keys,()->LeafSettings.keys=!LeafSettings.keys);
+   toggle(b,y+106,half,"Clicks / sec",LeafSettings.cps,()->LeafSettings.cps=!LeafSettings.cps);
+   toggle(b+half+6,y+106,half,"Crosshair",LeafSettings.crosshair,()->LeafSettings.crosshair=!LeafSettings.crosshair);
+   toggle(b,y+142,half,"Ping",LeafSettings.ping,()->LeafSettings.ping=!LeafSettings.ping);
+   toggle(b+half+6,y+142,half,"Armor",LeafSettings.armor,()->LeafSettings.armor=!LeafSettings.armor);
+   toggle(b,y+178,half,"Effects",LeafSettings.potions,()->LeafSettings.potions=!LeafSettings.potions);
+   toggle(b+half+6,y+178,half,"Zoom (C)",LeafSettings.zoom,()->LeafSettings.zoom=!LeafSettings.zoom);
+  }else if(tab==1){
+   String[] capes={"None","Emerald cape","Glacier cape","Amethyst cape","Amber cape"};
+   for(int i=0;i<capes.length;i++){final int k=i;add(b,y+34+i*25,c,23,capes[i],i==0?"":"LOCAL CAPE",LeafSettings.cape==i,()->LeafSettings.cape=k);}
+  }else if(tab==2){
+   add(b,y+34,c,30,"Reset HUD position","",false,()->{LeafSettings.hudX=8;LeafSettings.hudY=8;});
+   add(b,y+68,c,30,"Move HUD to top right","",false,()->{LeafSettings.hudX=Math.max(0,width-140);LeafSettings.hudY=8;});
+  }else{
+   toggle(b,y+34,half,"Brightness",LeafSettings.bright,()->LeafSettings.bright=!LeafSettings.bright);
+   toggle(b+half+6,y+34,half,"Particles",LeafSettings.particles,()->LeafSettings.particles=!LeafSettings.particles);
+   add(b,y+70,c,30,"Theme: "+LeafSettings.THEMES[LeafSettings.theme],"CLICK TO CYCLE",true,()->LeafSettings.theme=(LeafSettings.theme+1)%4);
+   add(b,y+104,c,30,"Zoom: "+LeafSettings.zoomFov+" FOV","CLICK TO CYCLE",false,()->LeafSettings.zoomFov=LeafSettings.zoomFov==20?30:LeafSettings.zoomFov==30?40:20);
+   add(b,y+138,c,30,"Badge: "+LeafSettings.COSMETICS[LeafSettings.cosmetic],"CLICK TO CYCLE",false,()->LeafSettings.cosmetic=(LeafSettings.cosmetic+1)%4);
+   add(b,y+172,c,30,"Reset settings","",false,LeafSettings::reset);
+  }
+ }
+ @Override protected void init(){layout();}
+ private int hx(){return Math.min(LeafSettings.hudX,Math.max(0,width-125));}
+ private int hy(){return Math.min(LeafSettings.hudY,Math.max(0,height-90));}
+ @Override public boolean mouseClicked(MouseButtonEvent e,boolean dbl){
+  if(e.buttonInfo().button()!=0)return super.mouseClicked(e,dbl);
+  if(tab==2&&e.x()>=hx()&&e.x()<hx()+125&&e.y()>=hy()&&e.y()<hy()+85){dragging=true;dragX=(int)e.x()-hx();dragY=(int)e.y()-hy();return true;}
+  for(Card c:List.copyOf(cards))if(c.hit(e.x(),e.y())){c.action.run();LeafSettings.save();layout();return true;}
+  return super.mouseClicked(e,dbl);
+ }
+ @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){if(!dragging)return super.mouseDragged(e,dx,dy);LeafSettings.hudX=Math.max(0,Math.min(width-125,(int)e.x()-dragX));LeafSettings.hudY=Math.max(0,Math.min(height-90,(int)e.y()-dragY));return true;}
+ @Override public boolean mouseReleased(MouseButtonEvent e){if(dragging){dragging=false;LeafSettings.save();return true;}return super.mouseReleased(e);}
+ @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
+  LeafArt.backdrop(g,width,height);
+  int w=Math.min(390,width-16),x=(width-w)/2,y=Math.max(6,(height-210)/2),a=LeafSettings.COLORS[LeafSettings.theme];
+  g.fill(x+3,y+3,x+w+3,y+216,0x66000000);g.fill(x,y,x+w,y+213,0xff111b19);g.fill(x,y,x+w,y+2,a);g.fill(x,y+29,x+82,y+213,0xff0b1513);
+  LeafArt.emblem(g,x+8,y+6,2,1,a);g.text(minecraft.font,"LEAF / CLIENT",x+32,y+10,0xffe7f4ed,false);g.text(minecraft.font,"26.2",x+w-30,y+10,0xff8ca39a,false);
+  for(Card c:cards){boolean hover=c.hit(mx,my);g.fill(c.x,c.y,c.x+c.w,c.y+c.h,hover?0xff30483e:c.active?0xff203b30:0xff192725);if(c.active)g.fill(c.x,c.y,c.x+2,c.y+c.h,a);g.text(minecraft.font,c.title,c.x+5,c.y+(c.detail.isEmpty()?8:4),0xfff0f6f2,false);if(!c.detail.isEmpty())g.text(minecraft.font,c.detail,c.x+5,c.y+14,c.active?a:0xff91a39a,false);}
+  if(tab==2){int px=hx(),py=hy();g.fill(px,py,px+125,py+85,0xee152820);g.fill(px,py,px+125,py+2,a);g.text(minecraft.font,"DRAG HUD GROUP",px+5,py+6,a,false);g.text(minecraft.font,"144 FPS   25 ms",px+5,py+22,0xffffffff,false);g.text(minecraft.font,"0 / 64 / 0",px+5,py+36,0xffffffff,false);g.text(minecraft.font,"W  A  S  D",px+5,py+50,0xffffffff,false);g.text(minecraft.font,"Release to save",px+5,py+69,0xffa8bcb2,false);}
+ }
  @Override public void onClose(){LeafSettings.save();minecraft.gui.setScreen(parent);}
 }

@@ -3,7 +3,9 @@
   "package": "com.abhix.leaf.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "TitleMixin"
+    "TitleMixin",
+    "MouseMixin",
+    "CapeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
