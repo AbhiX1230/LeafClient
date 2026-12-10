@@ -22,7 +22,7 @@ public final class LeafHomeScreen extends Screen {
  @Override public boolean mouseClicked(MouseButtonEvent e,boolean dbl){
   if(e.buttonInfo().button()!=0)return super.mouseClicked(e,dbl);
   if(e.x()>=left()&&e.x()<left()+188){int row=(int)(e.y()-top());if(row>=0&&row/22<LABELS.length&&row%22<20){
-   switch(row/22){case 0->minecraft.gui.setScreen(new SelectWorldScreen(this));case 1->minecraft.gui.setScreen(new JoinMultiplayerScreen(this));case 2->minecraft.gui.setScreen(new LeafScreen(this));case 3->minecraft.gui.setScreen(new OptionsScreen(this,minecraft.options));case 4->minecraft.gui.setScreen(new TitleScreen());case 5->minecraft.stop();}return true;
+   switch(row/22){case 0->minecraft.gui.setScreen(new SelectWorldScreen(this));case 1->minecraft.gui.setScreen(new JoinMultiplayerScreen(this));case 2->minecraft.gui.setScreen(new LeafScreen(this));case 3->minecraft.gui.setScreen(new OptionsScreen(this,minecraft.options,false));case 4->minecraft.gui.setScreen(new TitleScreen());case 5->minecraft.stop();}return true;
   }}return super.mouseClicked(e,dbl);
  }
  @Override public boolean shouldCloseOnEsc(){return false;}
