@@ -20,14 +20,14 @@ tasks.register('generateLeafCapes') {
   def capes=new File(root,'textures/capes');capes.mkdirs()
   def models=new File(root,'textures/cosmetics');models.mkdirs()
   def palettes=[[0x10251f,0x176047,0x42e5a1,0xd0ffdb],[0x111d38,0x315c91,0x79baff,0xe5f7ff],[0x271636,0x694480,0xd5a3ff,0xf9e5ff],[0x352019,0x935a2d,0xffc477,0xfff2c3]]
-  def blend={ int a,int b,double t -> int c=0xff000000;[0,8,16].each { bit -> c|=((int)(((a>>bit)&255)*(1-t)+((b>>bit)&255)*t))<<bit };c }
+  def blend={ int a,int b,double t -> int c=(int)0xff000000;[0,8,16].each { bit -> c|=((int)(((a>>bit)&255)*(1-t)+((b>>bit)&255)*t))<<bit };c }
   palettes.eachWithIndex { pal,n ->
    // Minecraft cape UV: two 10x16 faces, two one-pixel sides, top/bottom.
    def cape=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
    for(int y=0;y<17;y++)for(int x=0;x<22;x++){
     int u=x>=12?x-12:x-1,v=y-1
     boolean edge=u<=0||u>=9||v<=0||v>=15
-    int c=blend(pal[0],pal[1],Math.max(0,Math.min(1,(15-v)/15.0)))
+    int c=blend(pal[0],pal[1],Math.max(0.0d,Math.min(1.0d,(15-v)/15.0d)))
     if(edge)c=pal[2]
     else if(v==1||v==14)c=pal[1]
     else if(n==0){ // emerald leaf with branching veins
@@ -49,10 +49,10 @@ tasks.register('generateLeafCapes') {
    def feather=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
    def metal=new java.awt.image.BufferedImage(64,32,java.awt.image.BufferedImage.TYPE_INT_ARGB)
    for(int y=0;y<32;y++)for(int x=0;x<64;x++){
-    int u=x%12,v=y%16;int c=blend(pal[1],pal[2],Math.max(0,1-v/16.0))
-    if(u==0||u==11)c=pal[0];else if(u==5||u==6)c=pal[3];else if((v+Math.abs(u-5))%5==0)c=blend(c,pal[0],0.35)
+    int u=x%12,v=y%16;int c=blend(pal[1],pal[2],Math.max(0.0d,1.0d-v/16.0d))
+    if(u==0||u==11)c=pal[0];else if(u==5||u==6)c=pal[3];else if((v+Math.abs(u-5))%5==0)c=blend(c,pal[0],0.35d)
     feather.setRGB(x,y,(c|0xff000000) as int)
-    double shine=(Math.sin((x+y)*0.36)+1)*0.5;metal.setRGB(x,y,blend(pal[1],pal[3],0.2+shine*0.65))
+    double shine=(Math.sin((x+y)*0.36d)+1.0d)*0.5d;metal.setRGB(x,y,blend(pal[1],pal[3],0.2d+shine*0.65d) as int)
    }
    javax.imageio.ImageIO.write(feather,'png',new File(models,'wing_'+(n+1)+'.png'))
    javax.imageio.ImageIO.write(metal,'png',new File(models,'metal_'+(n+1)+'.png'))
